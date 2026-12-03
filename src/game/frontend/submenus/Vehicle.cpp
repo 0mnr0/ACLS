@@ -14,7 +14,7 @@ namespace YimMenu::Submenus
 		auto globals = std::make_shared<Group>("Globals");
 
 		// --- Network Ghost Mode (netObject ghost flag) ---
-		globals->AddItem(std::make_shared<BoolCommandItem>("networkghostmode"_J, "Network Ghost Mode"));
+		globals->AddItem(std::make_shared<BoolCommandItem>("networkghostmode"_J, "Network Ghost Mode", "SPACE"));
 		// globals->AddItem(std::make_shared<ConditionalItem>("networkghostmode"_J,
 		//     std::make_shared<BoolCommandItem>("networkghostmodifyalpha"_J, "Modify Alpha")));
 		// globals->AddItem(std::make_shared<ConditionalItem>("networkghostmodifyalpha"_J,

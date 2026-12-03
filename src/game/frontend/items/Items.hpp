@@ -42,12 +42,13 @@ namespace YimMenu
 	class BoolCommandItem : public UIItem
 	{
 	public:
-		explicit BoolCommandItem(joaat_t id, std::optional<std::string> label_override = std::nullopt);
+		explicit BoolCommandItem(joaat_t id, std::optional<std::string> label_override = std::nullopt, std::optional<std::string> badge = std::nullopt);
 		void Draw() override;
 
 	private:
 		BoolCommand* m_Command;
 		std::optional<std::string> m_LabelOverride;
+		std::optional<std::string> m_Badge;
 	};
 
 	class IntCommandItem : public UIItem

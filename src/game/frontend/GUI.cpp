@@ -1,8 +1,11 @@
 #include "GUI.hpp"
 #include "Menu.hpp"
+#include "core/commands/BoolCommand.hpp"
+#include "core/commands/Commands.hpp"
 #include "core/frontend/Notifications.hpp"
 #include "core/frontend/manager/UIManager.hpp"
 #include "core/renderer/Renderer.hpp"
+#include "core/util/Joaat.hpp"
 
 namespace YimMenu
 {
@@ -40,6 +43,14 @@ namespace YimMenu
 		{
 			if (!GUI::IsOnboarding())
 				Toggle();
+		}
+		else if (msg == WM_KEYDOWN && wparam == VK_SPACE && !(lparam & (1 << 30)))
+		{
+			if (!GUI::IsOnboarding() && !GUI::IsUsingKeyboard())
+			{
+				if (auto* cmd = Commands::GetCommand<BoolCommand>("networkghostmode"_J))
+					cmd->SetState(!cmd->GetState());
+			}
 		}
 	}
 
