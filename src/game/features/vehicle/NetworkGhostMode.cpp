@@ -190,6 +190,11 @@ namespace YimMenu::Features
 		}
 
 	public:
+		virtual bool ShouldSaveState() const override
+		{
+			return false;
+		}
+
 		virtual void OnTick() override
 		{
 			if (!Pointers.Initialized || !g_Memory)
