@@ -23,7 +23,7 @@ namespace YimMenu
 		int m_Duration;
 		std::function<void()> m_ContextFunc;
 		std::string m_ContextFuncName;
-		float m_AnimationOffset = -m_CardSizeX;
+		float m_AnimationOffset = m_CardSizeX;
 		bool m_Erasing = false;
 		std::uint32_t m_Identifier;
 	};

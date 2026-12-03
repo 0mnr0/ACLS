@@ -63,8 +63,9 @@ namespace YimMenu
 
 	static void DrawNotification(Notification& notification, int position)
 	{
-		float y_pos = 48.0f + position * 110.0f;
-		float x_pos = 10.0f;
+		const auto& displaySize = ImGui::GetIO().DisplaySize;
+		float y_pos = displaySize.y - m_CardSizeY - 10.0f - position * (m_CardSizeY + 10.0f);
+		float x_pos = displaySize.x - m_CardSizeX - 10.0f;
 		ImVec2 cardSize(m_CardSizeX, m_CardSizeY);
 
 		ImGui::SetNextWindowSize(cardSize, ImGuiCond_Always);
@@ -132,17 +133,17 @@ namespace YimMenu
 
 				if (!notification.m_Erasing)
 				{
-					if (notification.m_AnimationOffset < 0)
-						notification.m_AnimationOffset += m_CardAnimationSpeed;
+					if (notification.m_AnimationOffset > 0)
+						notification.m_AnimationOffset -= m_CardAnimationSpeed;
 
 					//Need this to account for changes in card size (x dimension), custom increments might result in odd numbers
-					if (notification.m_AnimationOffset > 0)
+					if (notification.m_AnimationOffset < 0)
 						notification.m_AnimationOffset = 0.f;
 				}
 				else
 				{
-					notification.m_AnimationOffset -= m_CardAnimationSpeed;
-					if (notification.m_AnimationOffset <= -m_CardSizeX)
+					notification.m_AnimationOffset += m_CardAnimationSpeed;
+					if (notification.m_AnimationOffset >= m_CardSizeX)
 						keys_to_erase.push_back(id);
 				}
 
