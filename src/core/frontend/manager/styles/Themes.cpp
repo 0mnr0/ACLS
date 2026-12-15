@@ -1,10 +1,48 @@
 #include "Themes.hpp"
+#include "core/commands/BoolCommand.hpp"
 #include "core/commands/ColorCommand.hpp"
+#include "core/commands/Commands.hpp"
 #include "core/renderer/Renderer.hpp"
+#include "core/util/Joaat.hpp"
 #include "game/backend/DmaSession.hpp"
 
 namespace YimMenu
 {
+	static void DrawCameraIcon(ImDrawList* dl, const ImVec2& center, float size, ImU32 col)
+	{
+		const float s = size / 24.0f;
+		const ImVec2 o(center.x - size * 0.5f, center.y - size * 0.5f);
+
+		dl->AddRect(ImVec2(o.x + 3.0f * s, o.y + 5.0f * s), ImVec2(o.x + 17.0f * s, o.y + 19.0f * s), col, 1.5f * s, 0, 2.0f * s);
+		const ImVec2 pts[6] = {
+		    ImVec2(o.x + 18.0f * s, o.y + 10.5f * s),
+		    ImVec2(o.x + 21.4f * s, o.y + 7.2f * s),
+		    ImVec2(o.x + 22.0f * s, o.y + 7.7f * s),
+		    ImVec2(o.x + 22.0f * s, o.y + 16.3f * s),
+		    ImVec2(o.x + 21.4f * s, o.y + 16.8f * s),
+		    ImVec2(o.x + 18.0f * s, o.y + 13.5f * s),
+		};
+		dl->AddConvexPolyFilled(pts, 6, col);
+	}
+
+	static void DrawGhostIcon(ImDrawList* dl, const ImVec2& center, float size, ImU32 col)
+	{
+		const float s = size / 24.0f;
+		const ImVec2 o(center.x - size * 0.5f, center.y - size * 0.5f);
+
+		dl->AddRect(ImVec2(o.x + 11.0f * s, o.y + 7.0f * s), ImVec2(o.x + 21.0f * s, o.y + 17.0f * s), col, 1.5f * s, 0, 2.0f * s);
+
+		constexpr ImVec2 dots[5] = {
+		    ImVec2(7.0f, 7.0f),
+		    ImVec2(3.0f, 7.0f),
+		    ImVec2(3.0f, 12.0f),
+		    ImVec2(3.0f, 17.0f),
+		    ImVec2(7.0f, 17.0f),
+		};
+		for (const auto& d : dots)
+			dl->AddCircleFilled(ImVec2(o.x + d.x * s, o.y + d.y * s), 1.05f * s, col, 12);
+	}
+
 	void DrawCustomTitleBar(float height)
 	{
 		ImDrawList* drawList = ImGui::GetWindowDrawList();
@@ -70,6 +108,52 @@ namespace YimMenu
 		const float buttonsStartX = barMax.x - buttonsWidth;
 		bool anyButtonHovered = false;
 
+		// Feature status icons to the left of window controls
+		constexpr float statusSlotWidth = 32.0f;
+		constexpr float statusGap = 8.0f;
+		constexpr float statusAreaWidth = statusSlotWidth * 2.0f + statusGap;
+		const float statusStartX = buttonsStartX - statusAreaWidth;
+
+		auto* camCmd = Commands::GetCommand<BoolCommand>("extendedcamera"_J);
+		auto* ghostCmd = Commands::GetCommand<BoolCommand>("networkghostmode"_J);
+
+		auto drawStatusIcon = [&](const char* id, int index, BoolCommand* cmd, const char* fallbackLabel, auto&& drawGlyph) {
+			const ImVec2 slotMin(statusStartX + index * statusSlotWidth, barMin.y);
+			const ImVec2 slotMax(slotMin.x + statusSlotWidth, barMax.y - 1.0f);
+			const ImVec2 slotCenter((slotMin.x + slotMax.x) * 0.5f, (slotMin.y + slotMax.y) * 0.5f);
+
+			ImGui::SetCursorScreenPos(slotMin);
+			ImGui::InvisibleButton(id, ImVec2(statusSlotWidth, height - 1.0f));
+
+			const bool hovered = ImGui::IsItemHovered();
+			const bool enabled = cmd && cmd->GetState();
+			anyButtonHovered |= hovered;
+
+			if (hovered)
+			{
+				drawList->AddRectFilled(
+				    ImVec2(slotMin.x + 2.0f, slotMin.y + 4.0f),
+				    ImVec2(slotMax.x - 2.0f, slotMax.y - 4.0f),
+				    IM_COL32(255, 255, 255, 18),
+				    5.0f);
+				const char* label = cmd ? cmd->GetLabel().c_str() : fallbackLabel;
+				ImGui::SetTooltip("%s", label);
+			}
+
+			const ImU32 iconCol = enabled
+			    ? IM_COL32(76, 217, 102, 255)
+			    : (hovered ? IM_COL32(165, 170, 180, 255) : IM_COL32(130, 134, 142, 255));
+			drawGlyph(drawList, slotCenter, 18.0f, iconCol);
+		};
+
+		drawStatusIcon("##TitleBarStatusGhost", 0, ghostCmd, "Network Ghost Mode", DrawGhostIcon);
+		drawStatusIcon("##TitleBarStatusCamera", 1, camCmd, "Camera Distance Multiplier", DrawCameraIcon);
+		drawList->AddLine(
+		    ImVec2(buttonsStartX - 4.0f, centerY - 8.0f),
+		    ImVec2(buttonsStartX - 4.0f, centerY + 8.0f),
+		    IM_COL32(45, 48, 56, 255),
+		    1.0f);
+
 		auto drawControlButton = [&](const char* id, int index, bool isClose, auto&& drawGlyph, auto&& onClick) {
 			const ImVec2 btnMin(buttonsStartX + index * buttonWidth, barMin.y);
 			const ImVec2 btnMax(btnMin.x + buttonWidth, barMax.y - 1.0f);
@@ -134,7 +218,7 @@ namespace YimMenu
 		    },
 		    [] { Renderer::CloseWindow(); });
 
-		Renderer::SetTitleBarInfo(height, buttonsWidth, anyButtonHovered);
+		Renderer::SetTitleBarInfo(height, buttonsWidth + statusAreaWidth, anyButtonHovered);
 
 		ImGui::SetCursorScreenPos(ImVec2(winPos.x, winPos.y + height));
 	}
