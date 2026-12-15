@@ -11,10 +11,35 @@ namespace YimMenu
 
 	Notification Notifications::ShowImpl(std::string title, std::string message, NotificationType type, int duration, std::function<void()> context_function, std::string context_function_name)
 	{
+		return ShowImpl(std::move(title), std::move(message), type, duration, std::move(context_function), std::move(context_function_name), false);
+	}
+
+	Notification Notifications::ShowImpl(std::string title, std::string message, NotificationType type, int duration, std::function<void()> context_function, std::string context_function_name, bool replace_same_title)
+	{
 		if (title.empty() || message.empty())
 			return {};
 
 		auto message_id = Joaat(title + message);
+
+		std::lock_guard<std::mutex> lock(m_mutex);
+
+		if (replace_same_title)
+		{
+			auto same_title = std::find_if(m_Notifications.begin(), m_Notifications.end(), [&](auto& notification) {
+				return notification.second.m_Title == title;
+			});
+
+			if (same_title != m_Notifications.end())
+			{
+				same_title->second.m_Message   = message;
+				same_title->second.m_Type      = type;
+				same_title->second.m_CreatedOn = std::chrono::system_clock::now();
+				same_title->second.m_Duration  = duration;
+				same_title->second.m_Erasing   = false;
+				same_title->second.m_Identifier = message_id;
+				return same_title->second;
+			}
+		}
 
 		auto exists = std::find_if(m_Notifications.begin(), m_Notifications.end(), [&](auto& notification) {
 			return notification.second.m_Identifier == message_id;
@@ -40,7 +65,6 @@ namespace YimMenu
 			notification.m_ContextFuncName = context_function_name.empty() ? "Context Function" : context_function_name;
 		}
 
-		std::lock_guard<std::mutex> lock(m_mutex);
 		auto result = m_Notifications.insert(std::make_pair(title + message, notification));
 
 		return notification;

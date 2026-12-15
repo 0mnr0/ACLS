@@ -2,6 +2,7 @@
 #include "core/backend/FiberPool.hpp"
 #include "core/backend/ScriptMgr.hpp"
 #include "core/renderer/Renderer.hpp"
+#include "core/frontend/Notifications.hpp"
 #include "Commands.hpp"
 #include "LoopedCommand.hpp"
 #include "core/util/Joaat.hpp"
@@ -107,6 +108,16 @@ namespace YimMenu
 						if (command)
 						{
 							command->Call();
+							if (auto* boolCmd = dynamic_cast<BoolCommand*>(command))
+							{
+								const bool enabled = boolCmd->GetState();
+								Notifications::Show(command->GetLabel(), enabled ? "Enabled" : "Disabled",
+								    enabled ? NotificationType::Success : NotificationType::Warning, 2500, nullptr, "", true);
+							}
+							else
+							{
+								Notifications::Show(command->GetLabel(), "Triggered", NotificationType::Info, 2500, nullptr, "", true);
+							}
 						}
 						m_LastHotkeyTriggerTime = std::chrono::system_clock::now();
 					}

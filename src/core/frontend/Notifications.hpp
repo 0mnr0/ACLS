@@ -36,6 +36,7 @@ namespace YimMenu
 
 		// duration is in milliseconds
 		Notification ShowImpl(std::string title, std::string message, NotificationType type, int duration, std::function<void()> context_function, std::string context_function_name);
+		Notification ShowImpl(std::string title, std::string message, NotificationType type, int duration, std::function<void()> context_function, std::string context_function_name, bool replace_same_title);
 		void DrawImpl();
 		bool EraseImpl(Notification notification);
 
@@ -46,9 +47,9 @@ namespace YimMenu
 		}
 
 	public:
-		static Notification Show(std::string title, std::string message, NotificationType type = NotificationType::Info, int duration = 5000, std::function<void()> context_function = nullptr, std::string context_function_name = "")
+		static Notification Show(std::string title, std::string message, NotificationType type = NotificationType::Info, int duration = 5000, std::function<void()> context_function = nullptr, std::string context_function_name = "", bool replace_same_title = false)
 		{
-			return GetInstance().ShowImpl(title, message, type, duration, context_function, context_function_name);
+			return GetInstance().ShowImpl(title, message, type, duration, context_function, context_function_name, replace_same_title);
 		}
 
 		static void Draw()
