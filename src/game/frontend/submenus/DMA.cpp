@@ -63,7 +63,7 @@ namespace YimMenu::Submenus
 		settingsGroup->AddItem(std::make_shared<StringCommandItem>("dmadevice"_J));
 		settingsGroup->AddItem(std::make_shared<StringCommandItem>("dmaprocess"_J));
 		settingsGroup->AddItem(std::make_shared<BoolCommandItem>("dmaautoconnect"_J));
-		settingsGroup->AddItem(std::make_shared<CommandItem>("dmaconnect"_J));
+		settingsGroup->AddItem(std::make_shared<CommandItem>("dmaconnect"_J, std::nullopt, "R"));
 		settingsGroup->AddItem(std::make_shared<CommandItem>("dmadisconnect"_J));
 
 		offsetsGroup->AddItem(std::make_shared<ImGuiItem>([] {

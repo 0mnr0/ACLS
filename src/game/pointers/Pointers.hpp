@@ -13,6 +13,7 @@ namespace YimMenu
 		std::uintptr_t IsSessionStarted{};
 		std::uintptr_t ScriptGlobals{};
 		std::uintptr_t ScriptPrograms{};
+		std::uintptr_t CamGameplayDirector{};
 
 		std::string GameVersion{};
 		std::string OnlineVersion{};

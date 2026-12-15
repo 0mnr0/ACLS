@@ -12,7 +12,11 @@ namespace YimMenu::Submenus
 
 		otherOpts->AddItem(std::make_shared<BoolCommandItem>("enablecreatordevmode"_J));
 		otherOpts->AddItem(std::make_shared<BoolCommandItem>("nocalls"_J));
-		// otherOpts->AddItem(std::make_shared<BoolCommandItem>("extendedcamera"_J, "Double 3rd-Person Cam Distance"));
+		otherOpts->AddItem(std::make_shared<BoolCommandItem>("extendedcamera"_J, "Camera Distance Multiplier", "RShift"));
+		otherOpts->AddItem(std::make_shared<ConditionalItem>("extendedcamera"_J,
+		    std::make_shared<FloatCommandItem>("cameradistancemultiplier"_J, "Multiplier", true, std::vector<std::string>{"<-", "->"})));
+		otherOpts->AddItem(std::make_shared<ConditionalItem>("extendedcamera"_J,
+		    std::make_shared<FloatCommandItem>("cameraheightmultiplier"_J, "Height Multiplier", true, std::vector<std::string>{"\xE2\x86\x91", "\xE2\x86\x93"})));
 
 		main->AddItem(std::move(otherOpts));
 		AddCategory(std::move(main));

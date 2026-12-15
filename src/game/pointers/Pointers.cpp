@@ -71,6 +71,11 @@ namespace YimMenu
 			ScriptPrograms = ptr.Add(0x13).Add(3).Rip().Add(0xD8).As<std::uintptr_t>();
 		});
 
+		constexpr auto camGameplayDirectorPtrn = Pattern<"0F 29 74 24 20 48 89 CE 48 8B 3D ? ? ? ? 48 8B 8F C0 03 00 00 48 85 C9 74 2C">("CamGameplayDirector");
+		scanner.Add(camGameplayDirectorPtrn, [this](PointerCalculator ptr) {
+			CamGameplayDirector = ptr.Add(8).Add(3).Rip().As<std::uintptr_t>();
+		});
+
 		const bool scanOk = scanner.Scan();
 		gta5->ClearCache();
 

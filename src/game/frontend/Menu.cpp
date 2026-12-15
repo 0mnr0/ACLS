@@ -44,6 +44,8 @@ namespace YimMenu
 		        0x2DFF, // Cyrillic Extended-A
 		        0xA640,
 		        0xA69F, // Cyrillic Extended-B
+		        0x2190,
+		        0x2193, // Arrows (← ↑ → ↓)
 		        0,
 		    };
 		return &ranges[0];

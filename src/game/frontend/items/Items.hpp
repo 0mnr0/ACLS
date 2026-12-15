@@ -30,12 +30,13 @@ namespace YimMenu
 	class CommandItem : public UIItem
 	{
 	public:
-		explicit CommandItem(joaat_t id, std::optional<std::string> label_override = std::nullopt);
+		explicit CommandItem(joaat_t id, std::optional<std::string> label_override = std::nullopt, std::optional<std::string> badge = std::nullopt);
 		void Draw() override;
 
 	private:
 		Command* m_Command;
 		std::optional<std::string> m_LabelOverride;
+		std::optional<std::string> m_Badge;
 	};
 
 
@@ -66,13 +67,14 @@ namespace YimMenu
 	class FloatCommandItem : public UIItem
 	{
 	public:
-		explicit FloatCommandItem(joaat_t id, std::optional<std::string> label_override = std::nullopt, bool use_slider = false);
+		explicit FloatCommandItem(joaat_t id, std::optional<std::string> label_override = std::nullopt, bool use_slider = false, std::vector<std::string> badges = {});
 		void Draw() override;
 
 	private:
 		bool m_useSlider;
 		FloatCommand* m_Command;
 		std::optional<std::string> m_LabelOverride;
+		std::vector<std::string> m_Badges;
 	};
 
 
