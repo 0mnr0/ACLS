@@ -43,7 +43,7 @@ namespace YimMenu
 		}
 
 		if (msg == WM_KEYUP
-		    && (wparam == VK_INSERT || (wparam == VK_OEM_5 && (GetKeyState(VK_CONTROL) & 0x8000) != 0)))
+		    && (wparam == VK_OEM_5 && (GetKeyState(VK_CONTROL) & 0x8000) != 0))
 		{
 			if (!GUI::IsOnboarding())
 				Toggle();
