@@ -25,6 +25,19 @@ namespace YimMenu
 		GetInstance().ToggleConsoleImpl(toggle);
 	}
 
+	void LogHelper::SetConsoleVisible(bool visible)
+	{
+		if (HWND consoleWnd = ::GetConsoleWindow())
+			::ShowWindow(consoleWnd, visible ? SW_SHOW : SW_HIDE);
+	}
+
+	bool LogHelper::IsConsoleVisible()
+	{
+		if (HWND consoleWnd = ::GetConsoleWindow())
+			return ::IsWindowVisible(consoleWnd) != FALSE;
+		return false;
+	}
+
 	void LogHelper::DestroyImpl()
 	{
 		Logger::Destroy();

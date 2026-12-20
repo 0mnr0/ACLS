@@ -21,5 +21,6 @@ namespace YimMenu
 
 		std::string GetString() const;
 		void SetStringValue(const std::string& value);
+		void SetStringValueMirrorOnly(const std::string& value);
 	};
 }

@@ -19,6 +19,7 @@ namespace YimMenu
 		BoolCommand(std::string name, std::string label, std::string description, bool def_value = false);
 		bool GetState();
 		void SetState(bool state);
+		void SetStateMirrorOnly(bool state);
 		void Initialize();
 		void Shutdown();
 		// returns true unless there's a pending OnEnable()/OnDisable() call that hasn't run yet

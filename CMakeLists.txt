@@ -48,6 +48,8 @@ target_link_libraries(${PROJECT_NAME} PRIVATE
     dxgi
     dwmapi
     gdi32
+    ws2_32
+    bcrypt
 )
 
 target_compile_options(${PROJECT_NAME} PRIVATE

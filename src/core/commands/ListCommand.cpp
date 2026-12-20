@@ -1,5 +1,6 @@
 #include "ListCommand.hpp"
 #include "core/backend/FiberPool.hpp"
+#include "game/backend/RemoteControl.hpp"
 
 namespace YimMenu
 {
@@ -31,11 +32,22 @@ namespace YimMenu
 
 	void ListCommand::SetState(int state)
 	{
+		if (RemoteControl::HandleLocalCommandValueChange(m_Name, state))
+		{
+			m_State = state;
+			return;
+		}
+
 		FiberPool::Push([this] {
 			OnChange();
 		});
 		m_State = state;
 		MarkDirty();
+	}
+
+	void ListCommand::SetStateMirrorOnly(int state)
+	{
+		m_State = state;
 	}
 
 	void ListCommand::SetList(std::vector<std::pair<int, const char*>> list)

@@ -3,6 +3,7 @@
 #include "core/renderer/Renderer.hpp"
 #include "game/frontend/fonts/Fonts.hpp"
 #include "submenus/DMA.hpp"
+#include "submenus/Hotkeys.hpp"
 #include "submenus/Vehicle.hpp"
 #include "submenus/Other.hpp"
 #include "Onboarding.hpp"
@@ -15,6 +16,7 @@ namespace YimMenu
 		UIManager::AddSubmenu(std::make_shared<Submenus::DMA>());
 		UIManager::AddSubmenu(std::make_shared<Submenus::Vehicle>());
 		UIManager::AddSubmenu(std::make_shared<Submenus::Other>());
+		UIManager::AddSubmenu(std::make_shared<Submenus::Hotkeys>());
 
 		Renderer::AddRendererCallback(
 		    [&] {

@@ -1,6 +1,7 @@
 #include "BoolCommand.hpp"
 #include "core/backend/FiberPool.hpp"
 #include "Commands.hpp"
+#include "game/backend/RemoteControl.hpp"
 
 namespace YimMenu
 {
@@ -33,6 +34,13 @@ namespace YimMenu
 
 	void BoolCommand::SetState(bool state)
 	{
+		if (RemoteControl::HandleLocalCommandValueChange(m_Name, state))
+		{
+			m_Ready = false;
+			m_State = state;
+			return;
+		}
+
 		if (state && !m_State)
 		{
 			FiberPool::Push([this] {
@@ -51,6 +59,12 @@ namespace YimMenu
 		m_Ready = false;
 		m_State = state;
 		MarkDirty();
+	}
+
+	void BoolCommand::SetStateMirrorOnly(bool state)
+	{
+		m_Ready = false;
+		m_State = state;
 	}
 
 	void BoolCommand::Initialize()

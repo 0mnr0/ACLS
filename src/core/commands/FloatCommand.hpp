@@ -19,6 +19,7 @@ namespace YimMenu
 		FloatCommand(std::string name, std::string label, std::string description, std::optional<float> min = std::nullopt, std::optional<float> max = std::nullopt, float def_val = 0.0f);
 		float GetState();
 		void SetState(float state);
+		void SetStateMirrorOnly(float state);
 		std::optional<float> GetMinimum();
 		std::optional<float> GetMaximum();
 	};

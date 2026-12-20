@@ -20,8 +20,8 @@ namespace YimMenu
 
 		inline void LoadState(nlohmann::json& state)
 		{
-			LoadStateImpl(state);
 			m_IsDirty = false;
+			LoadStateImpl(state);
 		}
 
 		inline bool IsStateDirty()

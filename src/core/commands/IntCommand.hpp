@@ -19,6 +19,7 @@ namespace YimMenu
 		IntCommand(std::string name, std::string label, std::string description, std::optional<int> min = std::nullopt, std::optional<int> max = std::nullopt, int def_val = 0);
 		int GetState();
 		void SetState(int state);
+		void SetStateMirrorOnly(int state);
 		std::optional<int> GetMinimum();
 		std::optional<int> GetMaximum();
 	};

@@ -1,4 +1,5 @@
 #include "StringCommand.hpp"
+#include "game/backend/RemoteControl.hpp"
 
 namespace YimMenu
 {
@@ -29,8 +30,19 @@ namespace YimMenu
 
 	void StringCommand::SetStringValue(const std::string& value)
 	{
+		if (RemoteControl::HandleLocalCommandValueChange(m_Name, value))
+		{
+			m_StringValue = value;
+			return;
+		}
+
 		m_StringValue = value;
 		OnChange();
 		MarkDirty();
+	}
+
+	void StringCommand::SetStringValueMirrorOnly(const std::string& value)
+	{
+		m_StringValue = value;
 	}
 }

@@ -73,7 +73,11 @@ namespace YimMenu
 		for (auto& command : m_Commands)
 		{
 			if (!command.second->ShouldSaveState())
+			{
+				if (state.is_object())
+					state.erase(command.second->GetName());
 				continue;
+			}
 
 			if (!state.contains(command.second->GetName()))
 				state[command.second->GetName()] = nlohmann::json::object();
@@ -87,7 +91,14 @@ namespace YimMenu
 		for (auto& command : m_Commands)
 		{
 			if (!command.second->ShouldSaveState())
+			{
+				if (state.is_object() && state.contains(command.second->GetName()))
+				{
+					state.erase(command.second->GetName());
+					MarkStateDirty();
+				}
 				continue;
+			}
 
 			if (state.contains(command.second->GetName()))
 				command.second->LoadState(state[command.second->GetName()]);

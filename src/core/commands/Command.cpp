@@ -1,6 +1,8 @@
 #include "core/util/Joaat.hpp"
 #include "Command.hpp"
+#include "BoolCommand.hpp"
 #include "Commands.hpp"
+#include "game/backend/RemoteControl.hpp"
 
 namespace YimMenu
 {
@@ -16,6 +18,8 @@ namespace YimMenu
 
 	void Command::Call()
 	{
+		if (dynamic_cast<BoolCommand*>(this) == nullptr && RemoteControl::HandleLocalCommandCall(m_Name))
+			return;
 		OnCall();
 	}
 

@@ -5,6 +5,9 @@
 #include "core/renderer/Renderer.hpp"
 #include "core/util/Joaat.hpp"
 #include "game/backend/DmaSession.hpp"
+#include "game/backend/RemoteControl.hpp"
+
+#include <cstdio>
 
 namespace YimMenu
 {
@@ -43,6 +46,31 @@ namespace YimMenu
 			dl->AddCircleFilled(ImVec2(o.x + d.x * s, o.y + d.y * s), 1.05f * s, col, 12);
 	}
 
+	static void DrawShareControlIcon(ImDrawList* dl, const ImVec2& center, float size, ImU32 col)
+	{
+		constexpr float k_Pi = 3.14159265358979323846f;
+		constexpr float k_DegToRad = k_Pi / 180.0f;
+		const float s = size / 24.0f;
+		const float stroke = 2.0f * s;
+
+		// Center dot
+		dl->AddCircleFilled(center, 2.3f * s, col, 16);
+
+		// Inner waves (left & right)
+		const float innerR = 5.7f * s;
+		dl->PathArcTo(center, innerR, -42.0f * k_DegToRad, 42.0f * k_DegToRad, 12);
+		dl->PathStroke(col, 0, stroke);
+		dl->PathArcTo(center, innerR, 138.0f * k_DegToRad, 222.0f * k_DegToRad, 12);
+		dl->PathStroke(col, 0, stroke);
+
+		// Outer waves (left & right)
+		const float outerR = 9.3f * s;
+		dl->PathArcTo(center, outerR, -48.0f * k_DegToRad, 48.0f * k_DegToRad, 14);
+		dl->PathStroke(col, 0, stroke);
+		dl->PathArcTo(center, outerR, 132.0f * k_DegToRad, 228.0f * k_DegToRad, 14);
+		dl->PathStroke(col, 0, stroke);
+	}
+
 	void DrawCustomTitleBar(float height)
 	{
 		ImDrawList* drawList = ImGui::GetWindowDrawList();
@@ -67,40 +95,93 @@ namespace YimMenu
 		drawList->AddText(ImVec2(cursorX, centerY - titleSize.y * 0.5f), IM_COL32(236, 239, 244, 255), title);
 		cursorX += titleSize.x + 8.0f;
 
-		const char* badge = "DMA";
+		const bool isRemoteClient = RemoteControl::IsClientConnected();
+		const bool isRemoteConnecting = (RemoteControl::GetClientState() == RemoteClientState::Connecting);
+
+		const char* badge = isRemoteClient ? "REMOTE" : "DMA";
 		const ImVec2 badgeSize = ImGui::CalcTextSize(badge);
 		const ImVec2 badgeMin(cursorX, centerY - badgeSize.y * 0.5f - 2.0f);
 		const ImVec2 badgeMax(cursorX + badgeSize.x + 10.0f, centerY + badgeSize.y * 0.5f + 2.0f);
-		drawList->AddRectFilled(badgeMin, badgeMax, IM_COL32(42, 82, 52, 180), 4.0f);
-		drawList->AddRect(badgeMin, badgeMax, IM_COL32(92, 217, 143, 140), 4.0f);
-		drawList->AddText(ImVec2(badgeMin.x + 5.0f, centerY - badgeSize.y * 0.5f), IM_COL32(130, 230, 165, 255), badge);
+		if (isRemoteClient)
+		{
+			drawList->AddRectFilled(badgeMin, badgeMax, IM_COL32(36, 68, 96, 190), 4.0f);
+			drawList->AddRect(badgeMin, badgeMax, IM_COL32(96, 178, 242, 150), 4.0f);
+			drawList->AddText(ImVec2(badgeMin.x + 5.0f, centerY - badgeSize.y * 0.5f), IM_COL32(145, 208, 255, 255), badge);
+		}
+		else
+		{
+			drawList->AddRectFilled(badgeMin, badgeMax, IM_COL32(42, 82, 52, 180), 4.0f);
+			drawList->AddRect(badgeMin, badgeMax, IM_COL32(92, 217, 143, 140), 4.0f);
+			drawList->AddText(ImVec2(badgeMin.x + 5.0f, centerY - badgeSize.y * 0.5f), IM_COL32(130, 230, 165, 255), badge);
+		}
 		cursorX = badgeMax.x + 14.0f;
 
 		ImU32 statusDotColor = IM_COL32(130, 134, 142, 255);
 		const char* statusText = "Disconnected";
-		switch (DmaSession::GetState())
+		if (isRemoteConnecting)
 		{
-		case DmaState::Connected:
-			statusDotColor = IM_COL32(76, 217, 102, 255);
-			statusText = "Connected";
-			break;
-		case DmaState::Connecting:
 			statusDotColor = IM_COL32(242, 191, 51, 255);
 			statusText = "Connecting...";
-			break;
-		case DmaState::Error:
-			statusDotColor = IM_COL32(242, 89, 89, 255);
-			statusText = "Error";
-			break;
-		case DmaState::Disconnected:
-		default:
-			break;
+		}
+		else
+		{
+			const DmaState dmaState = isRemoteClient ? RemoteControl::GetRemoteDmaStatus().State : DmaSession::GetState();
+			switch (dmaState)
+			{
+			case DmaState::Connected:
+				statusDotColor = IM_COL32(76, 217, 102, 255);
+				statusText = "Connected";
+				break;
+			case DmaState::Connecting:
+				statusDotColor = IM_COL32(242, 191, 51, 255);
+				statusText = "Connecting...";
+				break;
+			case DmaState::Error:
+				statusDotColor = IM_COL32(242, 89, 89, 255);
+				statusText = "Error";
+				break;
+			case DmaState::Disconnected:
+			default:
+				break;
+			}
 		}
 
 		drawList->AddCircleFilled(ImVec2(cursorX + 4.0f, centerY), 3.5f, statusDotColor);
 		cursorX += 13.0f;
 		const ImVec2 statusSize = ImGui::CalcTextSize(statusText);
 		drawList->AddText(ImVec2(cursorX, centerY - statusSize.y * 0.5f), IM_COL32(165, 170, 180, 255), statusText);
+		cursorX += statusSize.x + 12.0f;
+
+		// Ping indicator on Remote Control client devices
+		if (isRemoteClient)
+		{
+			const int pingMs = RemoteControl::GetPingMs();
+			char pingBuf[32];
+			ImU32 pingColor = IM_COL32(165, 170, 180, 255);
+			if (pingMs >= 0)
+			{
+				std::snprintf(pingBuf, sizeof(pingBuf), "%d ms", pingMs);
+				if (pingMs < 60)
+					pingColor = IM_COL32(76, 217, 102, 255);
+				else if (pingMs < 150)
+					pingColor = IM_COL32(242, 191, 51, 255);
+				else
+					pingColor = IM_COL32(242, 89, 89, 255);
+			}
+			else
+			{
+				std::snprintf(pingBuf, sizeof(pingBuf), "... ms");
+			}
+
+			drawList->AddLine(
+			    ImVec2(cursorX - 6.0f, centerY - 6.0f),
+			    ImVec2(cursorX - 6.0f, centerY + 6.0f),
+			    IM_COL32(55, 58, 68, 255),
+			    1.0f);
+
+			const ImVec2 pingSize = ImGui::CalcTextSize(pingBuf);
+			drawList->AddText(ImVec2(cursorX + 2.0f, centerY - pingSize.y * 0.5f), pingColor, pingBuf);
+		}
 
 		// Right-side window control buttons (Minimize, Maximize/Restore, Close)
 		constexpr float buttonWidth = 46.0f;
@@ -109,15 +190,18 @@ namespace YimMenu
 		bool anyButtonHovered = false;
 
 		// Feature status icons to the left of window controls
+		// Server devices show the Share Control icon; Remote Control clients hide it.
+		const bool showShareIcon = !RemoteControl::IsClientActiveOrConnecting();
 		constexpr float statusSlotWidth = 32.0f;
 		constexpr float statusGap = 8.0f;
-		constexpr float statusAreaWidth = statusSlotWidth * 2.0f + statusGap;
+		const int statusIconCount = showShareIcon ? 3 : 2;
+		const float statusAreaWidth = statusSlotWidth * static_cast<float>(statusIconCount) + statusGap;
 		const float statusStartX = buttonsStartX - statusAreaWidth;
 
 		auto* camCmd = Commands::GetCommand<BoolCommand>("extendedcamera"_J);
 		auto* ghostCmd = Commands::GetCommand<BoolCommand>("networkghostmode"_J);
 
-		auto drawStatusIcon = [&](const char* id, int index, BoolCommand* cmd, const char* fallbackLabel, auto&& drawGlyph) {
+		auto drawStatusSlot = [&](const char* id, int index, bool enabled, const char* tooltip, auto&& drawGlyph) {
 			const ImVec2 slotMin(statusStartX + index * statusSlotWidth, barMin.y);
 			const ImVec2 slotMax(slotMin.x + statusSlotWidth, barMax.y - 1.0f);
 			const ImVec2 slotCenter((slotMin.x + slotMax.x) * 0.5f, (slotMin.y + slotMax.y) * 0.5f);
@@ -126,7 +210,6 @@ namespace YimMenu
 			ImGui::InvisibleButton(id, ImVec2(statusSlotWidth, height - 1.0f));
 
 			const bool hovered = ImGui::IsItemHovered();
-			const bool enabled = cmd && cmd->GetState();
 			anyButtonHovered |= hovered;
 
 			if (hovered)
@@ -136,8 +219,7 @@ namespace YimMenu
 				    ImVec2(slotMax.x - 2.0f, slotMax.y - 4.0f),
 				    IM_COL32(255, 255, 255, 18),
 				    5.0f);
-				const char* label = cmd ? cmd->GetLabel().c_str() : fallbackLabel;
-				ImGui::SetTooltip("%s", label);
+				ImGui::SetTooltip("%s", tooltip);
 			}
 
 			const ImU32 iconCol = enabled
@@ -146,8 +228,29 @@ namespace YimMenu
 			drawGlyph(drawList, slotCenter, 18.0f, iconCol);
 		};
 
-		drawStatusIcon("##TitleBarStatusGhost", 0, ghostCmd, "Network Ghost Mode", DrawGhostIcon);
-		drawStatusIcon("##TitleBarStatusCamera", 1, camCmd, "Camera Distance Multiplier", DrawCameraIcon);
+		int slotIdx = 0;
+		if (showShareIcon)
+		{
+			const bool serverRunning = RemoteControl::IsServerRunning();
+			char shareTooltip[128];
+			if (serverRunning)
+			{
+				std::snprintf(shareTooltip, sizeof(shareTooltip), "Share Control: Active (Port %u, %zu client%s)",
+				    static_cast<unsigned int>(RemoteControl::GetServerPort()),
+				    RemoteControl::GetAuthenticatedClientCount(),
+				    RemoteControl::GetAuthenticatedClientCount() == 1 ? "" : "s");
+			}
+			else
+			{
+				std::snprintf(shareTooltip, sizeof(shareTooltip), "Share Control: Off");
+			}
+			drawStatusSlot("##TitleBarStatusShare", slotIdx++, serverRunning, shareTooltip, DrawShareControlIcon);
+		}
+
+		drawStatusSlot("##TitleBarStatusGhost", slotIdx++, ghostCmd && ghostCmd->GetState(),
+		    ghostCmd ? ghostCmd->GetLabel().c_str() : "Network Ghost Mode", DrawGhostIcon);
+		drawStatusSlot("##TitleBarStatusCamera", slotIdx++, camCmd && camCmd->GetState(),
+		    camCmd ? camCmd->GetLabel().c_str() : "Camera Distance Multiplier", DrawCameraIcon);
 		drawList->AddLine(
 		    ImVec2(buttonsStartX - 4.0f, centerY - 8.0f),
 		    ImVec2(buttonsStartX - 4.0f, centerY + 8.0f),

@@ -9,6 +9,7 @@
 #include "core/commands/StringCommand.hpp"
 #include "core/dma/IMemory.hpp"
 #include "core/memory/ModuleMgr.hpp"
+#include "game/backend/RemoteControl.hpp"
 #include "game/backend/ScriptPatches.hpp"
 #include "game/backend/ScriptPointers.hpp"
 #include "game/backend/Self.hpp"
@@ -33,6 +34,128 @@ namespace YimMenu
 	    "Auto Connect",
 	    "Automatically connect to DMA device and retry when disconnected",
 	    true};
+
+	class DmaPreventSleepCommand : public BoolCommand
+	{
+	public:
+		using BoolCommand::BoolCommand;
+
+		~DmaPreventSleepCommand() override
+		{
+			ReleasePowerRequest();
+		}
+
+		void SyncWithState()
+		{
+			const bool desired = GetState();
+			if (m_Active.load(std::memory_order_relaxed) != desired)
+				ApplyState(desired);
+		}
+
+		void ReleasePowerRequest()
+		{
+			ApplyState(false);
+		}
+
+	protected:
+		void OnEnable() override
+		{
+			ApplyState(true);
+		}
+
+		void OnDisable() override
+		{
+			ApplyState(false);
+		}
+
+	private:
+		void ApplyState(bool enable)
+		{
+			std::lock_guard lock(m_Mutex);
+
+			if (enable)
+			{
+				const bool wasActive = m_SystemRequired || m_ExecutionRequired;
+
+				if (m_PowerRequest == INVALID_HANDLE_VALUE)
+				{
+					REASON_CONTEXT context{};
+					context.Version = POWER_REQUEST_CONTEXT_VERSION;
+					context.Flags = POWER_REQUEST_CONTEXT_SIMPLE_STRING;
+					context.Reason.SimpleReasonString = const_cast<LPWSTR>(L"SafeYimV2 DMA: Prevent OS sleep");
+
+					m_PowerRequest = PowerCreateRequest(&context);
+					if (m_PowerRequest == INVALID_HANDLE_VALUE || m_PowerRequest == nullptr)
+					{
+						LOG(WARNING) << "PowerCreateRequest failed (error " << GetLastError() << ")";
+						m_PowerRequest = INVALID_HANDLE_VALUE;
+						m_Active.store(false);
+						return;
+					}
+				}
+
+				if (!m_SystemRequired)
+				{
+					if (PowerSetRequest(m_PowerRequest, PowerRequestSystemRequired))
+						m_SystemRequired = true;
+					else
+						LOG(WARNING) << "PowerSetRequest(PowerRequestSystemRequired) failed (error " << GetLastError() << ")";
+				}
+
+				if (!m_ExecutionRequired)
+				{
+					if (PowerSetRequest(m_PowerRequest, PowerRequestExecutionRequired))
+						m_ExecutionRequired = true;
+					else
+						LOG(WARNING) << "PowerSetRequest(PowerRequestExecutionRequired) failed (error " << GetLastError() << ")";
+				}
+
+				if (!m_SystemRequired && !m_ExecutionRequired)
+				{
+					CloseHandle(m_PowerRequest);
+					m_PowerRequest = INVALID_HANDLE_VALUE;
+					m_Active.store(false);
+					return;
+				}
+
+				m_Active.store(true);
+				if (!wasActive)
+					LOG(INFO) << "OS sleep prevention enabled";
+			}
+			else
+			{
+				if (m_PowerRequest != INVALID_HANDLE_VALUE)
+				{
+					if (m_ExecutionRequired)
+					{
+						PowerClearRequest(m_PowerRequest, PowerRequestExecutionRequired);
+						m_ExecutionRequired = false;
+					}
+					if (m_SystemRequired)
+					{
+						PowerClearRequest(m_PowerRequest, PowerRequestSystemRequired);
+						m_SystemRequired = false;
+					}
+					CloseHandle(m_PowerRequest);
+					m_PowerRequest = INVALID_HANDLE_VALUE;
+					LOG(INFO) << "OS sleep prevention disabled";
+				}
+				m_Active.store(false);
+			}
+		}
+
+		std::mutex m_Mutex;
+		HANDLE m_PowerRequest{INVALID_HANDLE_VALUE};
+		bool m_SystemRequired{false};
+		bool m_ExecutionRequired{false};
+		std::atomic<bool> m_Active{false};
+	};
+
+	static DmaPreventSleepCommand _DmaPreventSleep{
+	    "dmapreventsleep",
+	    "Prevent OS Sleep",
+	    "Prevents Windows from entering sleep mode while this client is running",
+	    false};
 
 	static IntCommand _DmaVehicleOffset{
 	    "dmavehoffset",
@@ -122,6 +245,7 @@ namespace YimMenu
 		if (m_WorkerThread.joinable())
 			m_WorkerThread.join();
 
+		_DmaPreventSleep.ReleasePowerRequest();
 		DisconnectNow(DmaState::Disconnected, "Disconnected");
 	}
 
@@ -217,6 +341,7 @@ namespace YimMenu
 		while (m_Running.load())
 		{
 			ScriptMgr::Tick();
+			_DmaPreventSleep.SyncWithState();
 
 			if (m_DisconnectRequested.exchange(false))
 			{
@@ -267,7 +392,7 @@ namespace YimMenu
 			}
 			else
 			{
-				if (_DmaAutoConnect.GetState() && !m_DisconnectRequested.load())
+				if (_DmaAutoConnect.GetState() && !m_DisconnectRequested.load() && !RemoteControl::IsClientActiveOrConnecting())
 				{
 					const auto now = std::chrono::steady_clock::now();
 					if (now - lastRetry >= std::chrono::seconds(3))

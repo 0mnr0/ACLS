@@ -21,6 +21,8 @@ namespace YimMenu
 		static bool Init(const std::string_view consoleName, const std::filesystem::path& file, const bool attachConsole = true);
 
 		static void ToggleConsole(bool toggle);
+		static void SetConsoleVisible(bool visible);
+		static bool IsConsoleVisible();
 
 	private:
 		LogHelper() {};
