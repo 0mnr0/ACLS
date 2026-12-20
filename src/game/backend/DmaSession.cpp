@@ -245,6 +245,9 @@ namespace YimMenu
 		if (m_WorkerThread.joinable())
 			m_WorkerThread.join();
 
+		if (m_State.load() == DmaState::Connected)
+			Commands::Shutdown();
+
 		_DmaPreventSleep.ReleasePowerRequest();
 		DisconnectNow(DmaState::Disconnected, "Disconnected");
 	}

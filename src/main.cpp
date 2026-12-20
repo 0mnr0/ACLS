@@ -38,6 +38,27 @@ namespace
 			return std::filesystem::path(appdataEnv);
 		return GetExecutableDirectory();
 	}
+
+	std::atomic<bool> g_ShutdownDone{false};
+
+	BOOL WINAPI ConsoleCtrlHandler(DWORD ctrlType)
+	{
+		switch (ctrlType)
+		{
+		case CTRL_C_EVENT:
+		case CTRL_BREAK_EVENT:
+		case CTRL_CLOSE_EVENT:
+		case CTRL_LOGOFF_EVENT:
+		case CTRL_SHUTDOWN_EVENT:
+			YimMenu::g_Running = false;
+			YimMenu::Renderer::CloseWindow();
+			for (int i = 0; i < 400 && !g_ShutdownDone.load(); ++i)
+				Sleep(10);
+			return TRUE;
+		default:
+			return FALSE;
+		}
+	}
 }
 
 int main()
@@ -49,6 +70,7 @@ int main()
 
 	FileMgr::Init(appdata / "SafeYimV2_DMA");
 	LogHelper::Init("SafeYimV2 DMA", FileMgr::GetProjectFile("./cout.log"));
+	SetConsoleCtrlHandler(ConsoleCtrlHandler, TRUE);
 
 	LOG(INFO) << "Starting SafeYimV2 DMA...";
 
@@ -68,6 +90,8 @@ int main()
 	{
 		LOG(FATAL) << "Failed to initialize standalone DX11 renderer.";
 		LogHelper::Destroy();
+		g_ShutdownDone.store(true);
+		SetConsoleCtrlHandler(ConsoleCtrlHandler, FALSE);
 		return EXIT_FAILURE;
 	}
 
@@ -98,6 +122,8 @@ int main()
 	Commands::Shutdown();
 	Renderer::Destroy();
 	LogHelper::Destroy();
+	g_ShutdownDone.store(true);
+	SetConsoleCtrlHandler(ConsoleCtrlHandler, FALSE);
 
 	return EXIT_SUCCESS;
 }

@@ -108,7 +108,6 @@ namespace YimMenu
 	void Commands::ShutdownImpl()
 	{
 		for (auto& command : m_LoopedCommands)
-			if (command->GetState())
-				command->Shutdown();
+			command->Shutdown();
 	}
 }
